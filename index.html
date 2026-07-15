@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2C6E6A">
+<title>Qurb — Будь ближе к Аллаху</title>
+<meta name="description" content="Qurb — исламское приложение: точное время намаза офлайн, Коран с переводами и чтецами, азкары, дуа, кибла-компас и исламский календарь. Скачайте бесплатно.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prata&family=Manrope:wght@400;500;600;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --teal:#3F8E89;
+  --teal-deep:#2C6E6A;
+  --teal-soft:#6FB6A8;
+  --mint:#EAF3EE;
+  --bg:#D7CFB9;            /* «Бумага» — как backgroundColor главного экрана */
+  --surface:#FBFAF4;
+  --ink:#1D1E1A;
+  --ink-soft:#4A4C45;
+  --border:rgba(44,110,106,.14);
+  --border-strong:rgba(44,110,106,.22);
+  --header-bg:rgba(223,216,195,.82);
+  --em:#2C6E6A;
+  --screen-a:#FBFAF4;
+  --screen-b:#EAF3EE;
+  --time-color:#2C6E6A;
+  --chip-bg:#FBFAF4;
+  --card-border:rgba(44,110,106,.6);   /* как _pBorder светлой темы (0x992C6E6A) */
+  --tint:rgba(44,110,106,.10);         /* _pTint светлой темы (0x1A2C6E6A) */
+  --shadow:rgba(29,30,26,.08);
+}
+html[data-theme="dark"]{
+  --bg:#101110;            /* тёмная «Бумага» из приложения */
+  --surface:#1C1C18;
+  --ink:#ECEBE3;
+  --ink-soft:#BDBDBD;
+  --border:rgba(234,243,238,.12);
+  --border-strong:rgba(234,243,238,.2);
+  --header-bg:rgba(16,17,16,.72);
+  --em:#6FB6A8;
+  --screen-a:#20211D;
+  --screen-b:#181913;
+  --time-color:#6FB6A8;
+  --chip-bg:#1C1C18;
+  --card-border:rgba(236,235,227,.14); /* как _pBorder тёмной темы (0x24ECEBE3) */
+  --tint:rgba(111,182,168,.12);        /* _pTint тёмной темы (0x1F6FB6A8) */
+  --shadow:rgba(0,0,0,.4);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{overflow-x:hidden}
+body{
+  font-family:'Manrope',system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  transition:background .35s ease,color .35s ease;
+}
+::selection{background:var(--teal);color:#fff}
+
+/* ---------- обои «Бумага» из приложения: градиент + топографические
+   линии (canvas #wallpaper) и живой слой (canvas #live):
+   тёмная тема — «Сеть» (Plexus), светлая — «Нур» (лучи и пылинки) ---------- */
+#wallpaper,#live{position:fixed;inset:0;z-index:0;pointer-events:none;width:100%;height:100%}
+
+/* ---------- header ---------- */
+header{
+  position:sticky;top:0;z-index:50;
+  background:var(--header-bg);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+}
+.nav{
+  max-width:1100px;margin:0 auto;padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.logo-img{
+  width:38px;height:38px;object-fit:cover;display:block;
+  border-radius:12px; /* закруглённые края */
+  box-shadow:0 2px 8px rgba(44,110,106,.3);
+}
+.logo b{font-size:19px;letter-spacing:.02em;font-weight:800;display:flex;align-items:baseline;gap:7px}
+.logo-ver{font-size:12px;font-weight:600;color:var(--ink-soft)}
+.nav-tools{display:flex;gap:10px;align-items:center;position:relative}
+.tool-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:9px 14px;border-radius:999px;
+  background:var(--teal-deep);color:#fff;
+  border:none;
+  font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;
+  box-shadow:0 4px 12px rgba(44,110,106,.28);
+  transition:background .15s ease, transform .15s ease;
+}
+.tool-btn:hover{background:var(--teal);transform:translateY(-1px)}
+html[data-theme="dark"] .tool-btn{background:var(--teal)}
+html[data-theme="dark"] .tool-btn:hover{background:var(--teal-soft)}
+.tool-btn:focus-visible{outline:3px solid var(--teal-soft);outline-offset:2px}
+.tool-btn svg{flex:none}
+#themeBtn{padding:9px 11px}
+.lang-menu{
+  position:absolute;top:calc(100% + 10px);inset-inline-end:0;
+  min-width:180px;background:var(--surface);
+  border:1px solid var(--card-border);border-radius:15px;
+  box-shadow:0 16px 40px var(--shadow);
+  padding:6px;display:none;z-index:60;
+}
+.lang-menu.open{display:block}
+.lang-menu button{
+  display:flex;width:100%;align-items:center;gap:10px;
+  padding:10px 12px;border:none;background:transparent;color:var(--ink);
+  border-radius:10px;font-family:inherit;font-size:14.5px;font-weight:600;
+  cursor:pointer;text-align:start;
+}
+.lang-menu button:hover{background:var(--mint);color:var(--teal-deep)}
+html[data-theme="dark"] .lang-menu button:hover{background:rgba(111,182,168,.14);color:var(--teal-soft)}
+.lang-menu button.current{color:var(--em)}
+.lang-menu button .flag{font-size:17px}
+
+/* ---------- кнопки ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:12px 26px;border-radius:999px;
+  font-weight:700;font-size:15px;text-decoration:none;
+  transition:transform .15s ease, box-shadow .15s ease;
+  border:none;cursor:pointer;
+}
+.btn:focus-visible{outline:3px solid var(--teal-soft);outline-offset:2px}
+.btn-primary{background:var(--teal-deep);color:#fff;box-shadow:0 6px 18px rgba(44,110,106,.28)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(44,110,106,.34)}
+html[data-theme="dark"] .btn-primary{background:var(--teal)}
+
+/* ---------- hero ---------- */
+.hero{
+  position:relative;z-index:1;
+  max-width:1100px;margin:0 auto;padding:70px 24px 40px;
+  display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;
+}
+h1{
+  font-family:'Prata','Amiri',serif;font-weight:400;
+  font-size:clamp(34px,4.6vw,56px);line-height:1.16;
+  letter-spacing:-.01em;margin-bottom:20px;
+}
+h1 em{font-style:normal;color:var(--em)}
+.lede{font-size:18px;color:var(--ink-soft);max-width:46ch;margin-bottom:32px}
+.lede em{font-style:normal;color:var(--em);font-weight:700}
+.hero-cta{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:26px}
+.hero-meta{display:flex;gap:22px;flex-wrap:wrap;font-size:13.5px;color:var(--ink-soft);font-weight:600}
+.hero-meta span{display:flex;align-items:center;gap:7px}
+.hero-meta svg{flex:none}
+
+/* ---------- макет телефона ---------- */
+.arch-wrap{display:flex;justify-content:center}
+.arch{position:relative;width:min(340px,86vw)}
+.phone{
+  background:var(--teal-deep);
+  border-radius:28px;padding:10px;
+  box-shadow:0 14px 34px rgba(44,110,106,.35);
+}
+html[data-theme="dark"] .phone{background:var(--teal);box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.screen{
+  background:linear-gradient(165deg,var(--screen-a) 0%,var(--screen-b) 100%);
+  border:1px solid var(--card-border);
+  border-radius:20px;padding:18px 16px;font-size:13px;
+}
+.screen .city{font-weight:800;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.screen .city small{font-weight:600;color:var(--ink-soft);font-size:11px;text-align:end}
+.next-card{
+  margin:12px 0;background:var(--teal);color:#fff;
+  border-radius:14px;padding:14px;text-align:center;
+}
+.next-card .label{font-size:11px;opacity:.85;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.next-card .name{font-family:'Prata','Amiri',serif;font-size:24px;margin:2px 0}
+.next-card .until{font-size:12.5px;opacity:.92}
+.ptime{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-bottom:1px solid var(--border);font-weight:600}
+.ptime:last-child{border-bottom:none}
+.ptime span:last-child{color:var(--time-color);font-variant-numeric:tabular-nums}
+/* текущий намаз — как _activePrayerDecoration в приложении: тонировка + акцент */
+.ptime.active{background:var(--tint);border-radius:0;border-bottom-color:transparent}
+.ptime.active span{color:var(--em);font-weight:700}
+
+/* ---------- секции ---------- */
+section{position:relative;z-index:1}
+.section-inner{max-width:1100px;margin:0 auto;padding:72px 24px}
+.eyebrow{
+  font-size:12.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--teal);margin-bottom:12px;
+}
+html[data-theme="dark"] .eyebrow{color:var(--teal-soft)}
+h2{
+  font-family:'Prata','Amiri',serif;font-weight:400;
+  font-size:clamp(26px,3.4vw,38px);line-height:1.2;margin-bottom:14px;
+}
+.section-lede{color:var(--ink-soft);max-width:60ch;font-size:16.5px}
+
+/* карточки возможностей */
+.features-grid{
+  margin-top:44px;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:20px;
+}
+.feature{
+  background:var(--surface);border:1px solid var(--card-border);
+  border-radius:15px;padding:26px 24px;
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+.feature:hover{transform:translateY(-4px);box-shadow:0 14px 30px var(--shadow)}
+/* контейнер иконки — как плитки меню приложения:
+   тёмно-бирюзовый скруглённый квадрат с белой заполненной иконкой */
+.feature .icon{
+  width:48px;height:48px;border-radius:14px;
+  background:var(--teal-deep);color:#fff;
+  display:grid;place-items:center;margin-bottom:16px;
+}
+html[data-theme="dark"] .feature .icon{background:#3F7A70;color:#fff}
+.feature h3{font-size:17px;font-weight:800;margin-bottom:8px}
+.feature p{font-size:14.5px;color:var(--ink-soft)}
+
+/* языки */
+.langs{margin-top:38px;display:flex;gap:12px;flex-wrap:wrap}
+.lang-chip{
+  padding:9px 18px;border-radius:999px;background:var(--chip-bg);
+  border:1px solid var(--card-border);font-weight:700;font-size:14px;
+}
+.lang-chip span{color:var(--em);margin-inline-end:6px}
+
+/* download */
+.download{background:var(--teal-deep);color:#fff;border-radius:44px 44px 0 0}
+html[data-theme="dark"] .download{background:var(--teal)}
+.download .section-inner{padding:42px 24px 36px;text-align:center}
+.download h2{color:#fff}
+.download .section-lede{color:rgba(255,255,255,.82);margin:0 auto 22px;font-size:15px}
+
+.store-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+html[data-theme="dark"] html[data-theme="dark"] @media (max-width:860px){
+  .dl-grid{grid-template-columns:1fr;text-align:center}
+  .store-row{justify-content:center}
+  }
+.store-btn{
+  display:flex;align-items:center;gap:12px;
+  background:#fff;color:#1D1E1A;text-decoration:none;
+  padding:9px 16px;border-radius:12px;min-width:160px;
+  transition:transform .15s ease;text-align:start;
+}
+.store-btn:hover{transform:translateY(-3px)}
+.store-btn small{display:block;font-size:10px;color:#4A4C45;font-weight:600}
+.store-btn b{font-size:14.5px;font-weight:800}
+.store-btn svg{flex:none}
+
+/* footer */
+footer{position:relative;z-index:1;background:var(--teal-deep);color:rgba(255,255,255,.75)}
+html[data-theme="dark"] footer{background:var(--teal)}
+.footer-inner{
+  max-width:1100px;margin:0 auto;padding:22px 24px 26px;
+  border-top:1px solid rgba(255,255,255,.16);
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;
+  font-size:13.5px;text-align:center;
+}
+.footer-copy{color:rgba(255,255,255,.75);font-weight:600;font-size:12.5px}
+html[data-theme="dark"] .footer-copy{color:rgba(29,30,26,.75)}
+.footer-logo{width:52px;height:52px;object-fit:contain;display:block}
+.footer-mail{color:#fff;text-decoration:underline;font-weight:700;font-size:12.5px;overflow-wrap:anywhere}
+.footer-mail:hover{color:#fff;text-decoration:underline}
+html[data-theme="dark"] .footer-mail{color:rgba(29,30,26,.8)}
+html[data-theme="dark"] .footer-mail:hover{color:#1D1E1A}
+
+/* компактный заголовок секции скачивания */
+.download h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:10px}
+
+/* лого компании: белое в светлой теме, тёмное — в тёмной */
+.logo-dark{display:none}
+html[data-theme="dark"] .logo-light{display:none}
+html[data-theme="dark"] .logo-dark{display:block}
+/* в тёмной теме бирюзовые элементы — с тёмным текстом */
+html[data-theme="dark"] .btn-primary{color:#1D1E1A}
+html[data-theme="dark"] .tool-btn{color:#1D1E1A}
+html[data-theme="dark"] .next-card{color:#1D1E1A}
+html[data-theme="dark"] .next-card .label{opacity:.7}
+html[data-theme="dark"] .next-card .until{opacity:.8}
+/* в тёмной теме (фон #3F8E89) заголовок и описание — тёмные */
+html[data-theme="dark"] .download h2{color:#1D1E1A}
+html[data-theme="dark"] .download .section-lede{color:rgba(29,30,26,.78)}
+html[data-theme="dark"] .footer-inner{color:rgba(29,30,26,.75);border-top-color:rgba(29,30,26,.2)}
+
+/* контейнер выбора платформы */
+.modal-overlay{
+  position:fixed;inset:0;z-index:90;
+  background:rgba(16,17,16,.55);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+.modal-overlay.open{display:flex}
+.modal-card{
+  position:relative;width:min(380px,92vw);
+  background:var(--surface);color:var(--ink);
+  border:1px solid var(--card-border);border-radius:20px;
+  padding:26px 24px 24px;box-shadow:0 24px 60px var(--shadow);
+  text-align:center;
+}
+.modal-card h3{font-family:'Prata','Amiri',serif;font-weight:400;font-size:21px;margin-bottom:5px}
+.modal-meta{font-size:13px;color:var(--ink-soft);font-weight:600;margin-bottom:18px}
+.modal-btns{display:flex;flex-direction:column;gap:10px}
+.modal-btn{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:13px 18px;border-radius:14px;
+  background:var(--teal-deep);color:#fff;text-decoration:none;
+  font-weight:700;font-size:15px;
+  transition:background .15s ease, transform .15s ease;
+}
+.modal-btn:hover{background:var(--teal);transform:translateY(-1px)}
+html[data-theme="dark"] .modal-btn{background:var(--teal);color:#1D1E1A}
+html[data-theme="dark"] .modal-btn:hover{background:var(--teal-soft)}
+.modal-btn .mb-text{display:inline;white-space:nowrap}
+.modal-btn-secondary{background:transparent;color:var(--teal-deep);border:1.5px solid var(--teal-deep)}
+.modal-btn-secondary:hover{background:var(--mint)}
+html[data-theme="dark"] .modal-btn-secondary{background:transparent;color:var(--teal-soft);border-color:var(--teal-soft)}
+html[data-theme="dark"] .modal-btn-secondary:hover{background:rgba(111,182,168,.14)}
+.modal-close{
+  position:absolute;top:8px;inset-inline-end:14px;
+  background:none;border:none;font-size:26px;line-height:1;
+  color:var(--ink-soft);cursor:pointer;padding:4px;
+}
+.modal-close:hover{color:var(--ink)}
+
+/* тост «в разработке» */
+.toast{
+  position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(16px);
+  background:var(--surface);color:var(--ink);
+  border:1px solid var(--card-border);border-radius:15px;
+  padding:13px 22px;font-size:14.5px;font-weight:600;
+  box-shadow:0 16px 40px var(--shadow);
+  opacity:0;pointer-events:none;z-index:100;
+  transition:opacity .3s ease, transform .3s ease;
+  max-width:min(90vw,420px);text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* появление при прокрутке */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease, transform .6s ease}
+.reveal.visible{opacity:1;transform:none}
+@media (prefers-reduced-motion: reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  .btn,.feature,.store-btn{transition:none}
+  html{scroll-behavior:auto}
+}
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr;padding-top:48px;text-align:center}
+  .lede{margin:0 auto 30px}
+  .hero-cta,.hero-meta{justify-content:center}
+  .features-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:560px){
+  .features-grid{grid-template-columns:1fr}
+  .logo b{display:none}
+  .nav{padding:10px 14px}
+  .tool-btn{padding:8px 11px;font-size:13px}
+  #langLabel{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hero{padding:36px 18px 28px;gap:32px}
+  h1{font-size:30px}
+  .lede{font-size:16px}
+  .section-inner{padding:52px 18px}
+  .store-btn{min-width:0;flex:1 1 150px}
+  .modal-card{padding:24px 18px 20px}
+}
+@media (max-width:360px){
+  #langLabel{display:none}
+  h1{font-size:26px}
+}
+</style>
+</head>
+<body>
+<canvas id="wallpaper" aria-hidden="true"></canvas>
+<canvas id="live" aria-hidden="true"></canvas>
+
+<header>
+  <nav class="nav" aria-label="Основная навигация">
+    <a class="logo" href="#top">
+      <img  src="data:image/png;base64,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" alt="Qurb" class="logo-img">
+      <b>Qurb <small class="logo-ver">v1.0.0</small></b>
+    </a>
+    <div class="nav-tools">
+      <button class="tool-btn" id="langBtn" aria-haspopup="true" aria-expanded="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18-3-3.5-3-14.5 0-18z"/></svg>
+        <span id="langLabel">Русский</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu">
+        <button data-lang="ru" role="menuitem"><span class="flag">🇷🇺</span>Русский</button>
+        <button data-lang="kk" role="menuitem"><span class="flag">🇰🇿</span>Қазақша</button>
+        <button data-lang="en" role="menuitem"><span class="flag">🇬🇧</span>English</button>
+        <button data-lang="ar" role="menuitem"><span class="flag">🇸🇦</span>العربية</button>
+        <button data-lang="ky" role="menuitem"><span class="flag">🇰🇬</span>Кыргызча</button>
+        <button data-lang="az" role="menuitem"><span class="flag">🇦🇿</span>Azərbaycan</button>
+        <button data-lang="uz" role="menuitem"><span class="flag">🇺🇿</span>Oʻzbekcha</button>
+        <button data-lang="tg" role="menuitem"><span class="flag">🇹🇯</span>Тоҷикӣ</button>
+        <button data-lang="tr" role="menuitem"><span class="flag">🇹🇷</span>Türkçe</button>
+        <button data-lang="ja" role="menuitem"><span class="flag">🇯🇵</span>日本語</button>
+        <button data-lang="ko" role="menuitem"><span class="flag">🇰🇷</span>한국어</button>
+      </div>
+      <button class="tool-btn" id="themeBtn" aria-label="Переключить тему">
+        <svg id="iconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+        <svg id="iconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero">
+    <div>
+      <h1 id="heroTitle">Будь ближе <em>к Аллаху</em></h1>
+      <p class="lede" data-i18n="lede"></p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#download" id="heroDownload" data-i18n="ctaDownload"></a>
+      </div>
+      <div class="hero-meta">
+        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><em style="font-style:normal" data-i18n="metaNoAds"></em></span>
+        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zM2 12h20M12 2c3 3 3 17 0 20-3-3-3-17 0-20z"/></svg><em style="font-style:normal" data-i18n="metaOffline"></em></span>
+        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 7h16M4 12h16M4 17h10"/></svg><em style="font-style:normal" data-i18n="metaLangs"></em></span>
+      </div>
+    </div>
+
+    <div class="arch-wrap">
+      <div class="arch" aria-label="Экран приложения Qurb: время намаза и обратный отсчёт до следующей молитвы">
+        <div class="phone">
+          <div class="screen">
+            <div class="city"><span id="cityName">Алматы</span> <small id="dateLine"></small></div>
+            <div class="next-card">
+              <div class="label" data-i18n="nextPrayer"></div>
+              <div class="name" id="nextName">—</div>
+              <div class="until" id="nextUntil"></div>
+            </div>
+            <div class="ptime" data-key="fajr"><span>—</span><span>—</span></div>
+            <div class="ptime" data-key="sunrise"><span>—</span><span>—</span></div>
+            <div class="ptime" data-key="dhuhr"><span>—</span><span>—</span></div>
+            <div class="ptime" data-key="asr"><span>—</span><span>—</span></div>
+            <div class="ptime" data-key="maghrib"><span>—</span><span>—</span></div>
+            <div class="ptime" data-key="isha"><span>—</span><span>—</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <div class="section-inner">
+      <p class="eyebrow" data-i18n="featEyebrow"></p>
+      <h2 data-i18n="featTitle"></h2>
+      <p class="section-lede" data-i18n="featLede"></p>
+
+      <div class="features-grid">
+        <article class="feature reveal">
+          <div class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm.01 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg></div>
+          <h3 data-i18n="f1t"></h3><p data-i18n="f1d"></p>
+        </article>
+        <article class="feature reveal">
+          <div class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm2.19 12.19L6 18l3.81-8.19L18 6l-3.81 8.19zM12 10.9c-.61 0-1.1.49-1.1 1.1s.49 1.1 1.1 1.1 1.1-.49 1.1-1.1-.49-1.1-1.1-1.1z"/></svg></div>
+          <h3 data-i18n="f2t"></h3><p data-i18n="f2d"></p>
+        </article>
+        <article class="feature reveal">
+          <div class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z"/></svg></div>
+          <h3 data-i18n="f3t"></h3><p data-i18n="f3d"></p>
+        </article>
+        <article class="feature reveal">
+          <div class="icon"><svg width="36" height="26" viewBox="0 0 46 26" fill="currentColor"><g transform="translate(12,13) rotate(-9) scale(-0.78,0.78) translate(-12,-12)"><path d="M19.75 8c-.69 0-1.25.56-1.25 1.25V15h-1V4.75a1.25 1.25 0 0 0-2.5 0V15h-1V3.25a1.25 1.25 0 0 0-2.5 0V15h-1V5.75a1.25 1.25 0 0 0-2.5 0v12.61l-4.98-2.87a1.25 1.25 0 0 0-1.25 2.17l6.86 3.96c.9.52 1.92.79 2.96.79H17c2.21 0 4-1.79 4-4V9.25C21 8.56 20.44 8 19.75 8z"/></g><g transform="translate(34,13) rotate(9) scale(0.78,0.78) translate(-12,-12)"><path d="M19.75 8c-.69 0-1.25.56-1.25 1.25V15h-1V4.75a1.25 1.25 0 0 0-2.5 0V15h-1V3.25a1.25 1.25 0 0 0-2.5 0V15h-1V5.75a1.25 1.25 0 0 0-2.5 0v12.61l-4.98-2.87a1.25 1.25 0 0 0-1.25 2.17l6.86 3.96c.9.52 1.92.79 2.96.79H17c2.21 0 4-1.79 4-4V9.25C21 8.56 20.44 8 19.75 8z"/></g></svg></div>
+          <h3 data-i18n="f4t"></h3><p data-i18n="f4d"></p>
+        </article>
+        <article class="feature reveal">
+          <div class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h3v3H7v-3zm4.5 0h3v3h-3v-3zm4.5 0h2v3h-2v-3zM7 14.5h3v3H7v-3zm4.5 0h3v3h-3v-3zm4.5 0h2v3h-2v-3z"/></svg></div>
+          <h3 data-i18n="f5t"></h3><p data-i18n="f5d"></p>
+        </article>
+        <article class="feature reveal">
+          <div class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg></div>
+          <h3 data-i18n="f6t"></h3><p data-i18n="f6d"></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- LANGUAGES -->
+  <section id="languages">
+    <div class="section-inner" style="padding-top:0">
+      <p class="eyebrow" data-i18n="langEyebrow"></p>
+      <h2 data-i18n="langTitle"></h2>
+      <p class="section-lede" data-i18n="langLede"></p>
+      <div class="langs">
+        <span class="lang-chip"><span>🇷🇺</span>Русский</span>
+        <span class="lang-chip"><span>🇰🇿</span>Қазақша</span>
+        <span class="lang-chip"><span>🇬🇧</span>English</span>
+        <span class="lang-chip"><span>🇸🇦</span>العربية</span>
+        <span class="lang-chip"><span>🇰🇬</span>Кыргызча</span>
+        <span class="lang-chip"><span>🇦🇿</span>Azərbaycan</span>
+        <span class="lang-chip"><span>🇺🇿</span>Oʻzbekcha</span>
+        <span class="lang-chip"><span>🇹🇯</span>Тоҷикӣ</span>
+        <span class="lang-chip"><span>🇹🇷</span>Türkçe</span>
+        <span class="lang-chip"><span>🇯🇵</span>日本語</span>
+        <span class="lang-chip"><span>🇰🇷</span>한국어</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD -->
+  <section id="download" class="download">
+    <div class="section-inner">
+        <h2 data-i18n="dlTitle"></h2>
+        <p class="section-lede" data-i18n="dlLede"></p>
+        <div class="store-row">
+          <a class="store-btn" href="#" aria-label="Google Play">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3.6 1.8L13.9 12 3.6 22.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1zm11.7 8.8L5.6 1l11 6.3-1.3 3.3zm1.4 2.8l1.3 3.3L5.6 23l9.7-9.6zm4.5-2.9c.5.3.8.8.8 1.5s-.3 1.2-.8 1.5l-2.5 1.4-1.5-2.9 1.5-2.9 2.5 1.4z"/></svg>
+            <span><small data-i18n="gpSmall"></small><b>Google Play</b></span>
+          </a>
+          <a class="store-btn" href="#" id="appStoreBtn" aria-label="App Store">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.9c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.8-2-1.6-.2-3.1 1-3.9 1s-2-1-3.4-.9C5.8 7.1 4.2 8.1 3.3 9.7c-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.4-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.2-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.8-1.1-2.8-4.2zM13.9 5.4c.7-.9 1.2-2.1 1.1-3.4-1 .1-2.3.7-3 1.6-.7.8-1.3 2.1-1.1 3.3 1.1.1 2.3-.6 3-1.5z"/></svg>
+            <span><small data-i18n="asSmall"></small><b>App Store</b></span>
+          </a>
+        </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <img src="data:image/png;base64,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" alt="Логотип Qurb" class="footer-logo logo-light">
+    <img src="data:image/png;base64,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" alt="Логотип Qurb" class="footer-logo logo-dark">
+    <a href="mailto:yi.mutawir@gmail.com" class="footer-mail">yi.mutawir@gmail.com</a>
+    <span class="footer-copy">© 2026 Qurb</span>
+  </div>
+</footer>
+
+<div class="modal-overlay" id="dlModal" role="dialog" aria-modal="true" aria-labelledby="dlmTitleEl">
+  <div class="modal-card">
+    <button class="modal-close" id="dlModalClose" aria-label="Close">&times;</button>
+    <h3 id="dlmTitleEl" data-i18n="dlmTitle"></h3>
+    <p class="modal-meta"><span data-i18n="dlmVersion"></span> 1.0.0</p>
+    <div class="modal-btns">
+      <a class="modal-btn" href="Qurb_64bit.apk" download id="dlAndroid">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 00-8.94 0L5.65 5.67c-.19-.29-.58-.38-.87-.2-.28.18-.37.54-.22.83L6.4 9.48A10.81 10.81 0 001 18h22a10.81 10.81 0 00-5.4-8.52zM7 15.25a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm10 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z"/></svg>
+        <span class="mb-text"><span data-i18n="dlmAndroid"></span> · 41 МБ</span>
+      </a>
+      <a class="modal-btn modal-btn-secondary" href="Qurb_32bit.apk" download id="dlAndroidOld">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 00-8.94 0L5.65 5.67c-.19-.29-.58-.38-.87-.2-.28.18-.37.54-.22.83L6.4 9.48A10.81 10.81 0 001 18h22a10.81 10.81 0 00-5.4-8.52zM7 15.25a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm10 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z"/></svg>
+        <span class="mb-text"><span data-i18n="dlmAndroidOld"></span> · 39 МБ</span>
+      </a>
+      <a class="modal-btn" href="#" id="dlIos">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.9c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.8-2-1.6-.2-3.1 1-3.9 1s-2-1-3.4-.9C5.8 7.1 4.2 8.1 3.3 9.7c-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.4-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.2-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.8-1.1-2.8-4.2zM13.9 5.4c.7-.9 1.2-2.1 1.1-3.4-1 .1-2.3.7-3 1.6-.7.8-1.3 2.1-1.1 3.3 1.1.1 2.3-.6 3-1.5z"/></svg>
+        <span class="mb-text" data-i18n="dlmIos"></span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   ЛОКАЛИЗАЦИЯ — 6 языков, как в приложении
+   ============================================================ */
+var I18N = {
+  ru: {
+    dir:'ltr', native:'Русский', title:'Qurb — Будь ближе к Аллаху',
+    heroTitle:'Будь ближе <em>к Аллаху</em>',
+    lede:'<em>Qurb</em> — спокойное и точное исламское приложение: время намаза работает офлайн, Коран читается с переводами и чтецами, а кибла находится за секунду.',
+    ctaDownload:'Скачать бесплатно',
+    metaNoAds:'Без рекламы', metaOffline:'Работает офлайн', metaLangs:'11 языков',
+    nextPrayer:'Следующий намаз',
+    prayers:{fajr:'Фаджр',sunrise:'Восход',dhuhr:'Зухр',asr:'Аср',maghrib:'Магриб',isha:'Иша'},
+    startsIn:function(h,m){var s='начнётся через ';if(h>0)s+=h+' ч ';return s+m+' мин';},
+    startsNow:'начинается сейчас',
+    city:'Мекка', geoCity:'Моё местоположение',
+    featEyebrow:'Возможности', featTitle:'Всё для ежедневного ибадата',
+    featLede:'Семь инструментов в одном приложении — без лишнего, без подписок и без рекламы.',
+    f1t:'Время намаза офлайн', f1d:'Точный расчёт для любого города мира — даже без интернета. Обратный отсчёт до следующей молитвы и расписание на неделю вперёд.',
+    f2t:'Кибла-компас', f2d:'Направление на Каабу с калибровкой и мини-компасом прямо на главном экране.',
+    f3t:'Коран с переводами', f3d:'Полный мусхаф и переводы по сурам, аудио известных чтецов, закладки и гибкие настройки чтения.',
+    f4t:'Азкары и дуа', f4d:'Утренние и вечерние азкары, дуа на все случаи жизни — с транскрипцией, переводом и избранным.',
+    f5t:'Исламский календарь', f5d:'Хиджра и григорианский календарь рядом, важные даты и праздники с пояснениями.',
+    f6t:'Мои заметки', f6d:'Закладки в Коране, избранные дуа и азкары — всё собрано в одной панели, чтобы возвращаться к важному.',
+    langEyebrow:'Языки', langTitle:'Говорит на вашем языке',
+    langLede:'Интерфейс, переводы Корана и содержание азкаров локализованы. Дополнительные языковые пакеты можно докачать прямо в приложении.',
+    dlTitle:'Установите Qurb',
+    dlLede:'Доступно для Android и iOS. Никакой рекламы и платных подписок.',
+    gpSmall:'Скачать в', asSmall:'Загрузить в',
+    themeLabel:'Переключить тему',
+    iosSoon:'Версия для iOS ещё в разработке — скоро появится, ин ша Аллах',
+    dlmTitle:'Скачать Qurb', dlmAndroid:'Для Android 64bit', dlmIos:'Для iOS', dlmVersion:'Версия', dlmSize:'Размер', dlmAndroidOld:'Для Android 32bit'
+  },
+  kk: {
+    dir:'ltr', native:'Қазақша', title:'Qurb — Аллаһқа жақын бол',
+    heroTitle:'Аллаһқа <em>жақын бол</em>',
+    lede:'<em>Qurb</em> — тыныш әрі дәл ислами қосымша: намаз уақыты офлайн жұмыс істейді, Құранды аудармалармен және қарилермен оқисыз, ал құбыла бір секундта табылады.',
+    ctaDownload:'Тегін жүктеу',
+    metaNoAds:'Жарнамасыз', metaOffline:'Офлайн жұмыс істейді', metaLangs:'11 тіл',
+    nextPrayer:'Келесі намаз',
+    prayers:{fajr:'Таң',sunrise:'Күн шығуы',dhuhr:'Бесін',asr:'Екінті',maghrib:'Ақшам',isha:'Құптан'},
+    startsIn:function(h,m){var s='';if(h>0)s+=h+' сағ ';return s+m+' мин кейін басталады';},
+    startsNow:'қазір басталады',
+    city:'Мекке', geoCity:'Менің орным',
+    featEyebrow:'Мүмкіндіктер', featTitle:'Күнделікті ғибадатқа қажеттің бәрі',
+    featLede:'Бір қосымшада жеті құрал — артық ештеңе жоқ, жазылымсыз және жарнамасыз.',
+    f1t:'Намаз уақыты офлайн', f1d:'Әлемнің кез келген қаласы үшін дәл есеп — интернетсіз де. Келесі намазға дейінгі кері санақ және бір апталық кесте.',
+    f2t:'Құбыла компасы', f2d:'Кааба бағыты: калибрлеу және басты экрандағы шағын компас.',
+    f3t:'Құран аудармаларымен', f3d:'Толық мұсхаф пен сүрелер бойынша аудармалар, атақты қарилердің аудиосы, бетбелгілер мен икемді оқу баптаулары.',
+    f4t:'Азкарлар мен дұғалар', f4d:'Таңғы және кешкі азкарлар, әр жағдайға арналған дұғалар — транскрипциясы, аудармасы және таңдаулылары бар.',
+    f5t:'Ислам күнтізбесі', f5d:'Хижра мен григориан күнтізбесі қатар, маңызды күндер мен мерекелер түсіндірмелерімен.',
+    f6t:'Менің жазбаларым', f6d:'Құрандағы бетбелгілер, таңдаулы дұғалар мен азкарлар — маңыздыға қайта оралу үшін бәрі бір панельде.',
+    langEyebrow:'Тілдер', langTitle:'Сіздің тіліңізде сөйлейді',
+    langLede:'Интерфейс, Құран аудармалары және азкарлар мазмұны локализацияланған. Қосымша тіл пакеттерін қосымшаның ішінен жүктеуге болады.',
+    dlTitle:'Qurb-ты орнатыңыз',
+    dlLede:'Android және iOS үшін қолжетімді. Жарнама да, ақылы жазылым да жоқ.',
+    gpSmall:'Жүктеу:', asSmall:'Жүктеу:',
+    themeLabel:'Тақырыпты ауыстыру',
+    iosSoon:'iOS нұсқасы әлі әзірленуде — жақында шығады, ин ша Аллаһ',
+    dlmTitle:'Qurb жүктеу', dlmAndroid:'Android 64bit үшін', dlmIos:'iOS үшін', dlmVersion:'Нұсқа', dlmSize:'Көлемі', dlmAndroidOld:'Android 32bit үшін'
+  },
+  en: {
+    dir:'ltr', native:'English', title:'Qurb — Be closer to Allah',
+    heroTitle:'Be closer <em>to Allah</em>',
+    lede:'<em>Qurb</em> is a calm, precise Islamic app: prayer times work offline, the Quran comes with translations and reciters, and the Qibla is found in a second.',
+    ctaDownload:'Download for free',
+    metaNoAds:'No ads', metaOffline:'Works offline', metaLangs:'11 languages',
+    nextPrayer:'Next prayer',
+    prayers:{fajr:'Fajr',sunrise:'Sunrise',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha'},
+    startsIn:function(h,m){var s='starts in ';if(h>0)s+=h+' h ';return s+m+' min';},
+    startsNow:'starting now',
+    city:'Makkah', geoCity:'My location',
+    featEyebrow:'Features', featTitle:'Everything for daily ibadah',
+    featLede:'Seven tools in one app — no clutter, no subscriptions, no ads.',
+    f1t:'Offline prayer times', f1d:'Accurate calculation for any city in the world — even without internet. A countdown to the next prayer and a week of schedule ahead.',
+    f2t:'Qibla compass', f2d:'Direction to the Kaaba with calibration and a mini compass right on the home screen.',
+    f3t:'Quran with translations', f3d:'The full mushaf and translations by surah, audio by renowned reciters, bookmarks and flexible reading settings.',
+    f4t:'Azkar and duas', f4d:'Morning and evening azkar, duas for every occasion — with transliteration, translation and favorites.',
+    f5t:'Islamic calendar', f5d:'Hijri and Gregorian calendars side by side, with important dates and holidays explained.',
+    f6t:'My notes', f6d:'Quran bookmarks, favorite duas and azkar — gathered in one panel so you can return to what matters.',
+    langEyebrow:'Languages', langTitle:'Speaks your language',
+    langLede:'The interface, Quran translations and azkar content are localized. Extra language packs can be downloaded right in the app.',
+    dlTitle:'Get Qurb',
+    dlLede:'Available for Android and iOS. No ads or paid subscriptions.',
+    gpSmall:'Get it on', asSmall:'Download on the',
+    themeLabel:'Toggle theme',
+    iosSoon:'The iOS version is still in development — coming soon, in sha Allah',
+    dlmTitle:'Download Qurb', dlmAndroid:'For Android 64bit', dlmIos:'For iOS', dlmVersion:'Version', dlmSize:'Size', dlmAndroidOld:'For Android 32bit'
+  },
+  ar: {
+    dir:'rtl', native:'العربية', title:'قُرب — كُن أقرب إلى الله',
+    heroTitle:'كُن أقرب <em>إلى الله</em>',
+    lede:'<em>قُرب</em> تطبيق إسلامي هادئ ودقيق: مواقيت الصلاة تعمل دون اتصال، والقرآن مع ترجمات وقرّاء، والقبلة تُحدَّد في ثانية.',
+    ctaDownload:'حمّل مجانًا',
+    metaNoAds:'بلا إعلانات', metaOffline:'يعمل دون اتصال', metaLangs:'11 لغة',
+    nextPrayer:'الصلاة القادمة',
+    prayers:{fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'},
+    startsIn:function(h,m){var s='تبدأ بعد ';if(h>0)s+=h+' س ';return s+m+' د';},
+    startsNow:'تبدأ الآن',
+    city:'مكة المكرمة', geoCity:'موقعي',
+    featEyebrow:'المزايا', featTitle:'كل ما تحتاجه لعبادتك اليومية',
+    featLede:'سبع أدوات في تطبيق واحد — بلا زوائد ولا اشتراكات ولا إعلانات.',
+    f1t:'مواقيت الصلاة دون اتصال', f1d:'حساب دقيق لأي مدينة في العالم حتى بلا إنترنت، مع عدّ تنازلي للصلاة القادمة وجدول أسبوع كامل.',
+    f2t:'بوصلة القبلة', f2d:'اتجاه الكعبة مع المعايرة وبوصلة مصغّرة على الشاشة الرئيسية.',
+    f3t:'القرآن مع الترجمات', f3d:'المصحف كاملًا وترجمات حسب السور، وتلاوات لقرّاء مشهورين، وعلامات مرجعية وإعدادات قراءة مرنة.',
+    f4t:'الأذكار والأدعية', f4d:'أذكار الصباح والمساء وأدعية لكل مناسبة — مع النقل الصوتي والترجمة والمفضلة.',
+    f5t:'التقويم الإسلامي', f5d:'الهجري والميلادي جنبًا إلى جنب، مع التواريخ المهمة والأعياد وشروحها.',
+    f6t:'ملاحظاتي', f6d:'علامات القرآن والأدعية والأذكار المفضلة — كلها في لوحة واحدة للعودة إلى ما يهمك.',
+    langEyebrow:'اللغات', langTitle:'يتحدث لغتك',
+    langLede:'الواجهة وترجمات القرآن ومحتوى الأذكار مترجمة، ويمكن تنزيل حزم لغات إضافية داخل التطبيق.',
+    dlTitle:'ثبّت قُرب',
+    dlLede:'متاح لأندرويد وiOS. بلا إعلانات ولا اشتراكات مدفوعة.',
+    gpSmall:'متوفر على', asSmall:'نزّله من',
+    themeLabel:'تبديل المظهر',
+    iosSoon:'نسخة iOS لا تزال قيد التطوير — قريبًا إن شاء الله',
+    dlmTitle:'تحميل قُرب', dlmAndroid:'لأندرويد 64bit', dlmIos:'لـ iOS', dlmVersion:'الإصدار', dlmSize:'الحجم', dlmAndroidOld:'لأندرويد 32bit'
+  },
+  tr: {
+    dir:'ltr', native:'Türkçe', title:"Qurb — Allah'a daha yakın ol",
+    heroTitle:"Allah'a <em>daha yakın ol</em>",
+    lede:"<em>Qurb</em> — sakin ve hassas bir İslami uygulama: namaz vakitleri çevrimdışı çalışır, Kur'an çeviriler ve hafızlarla okunur, kıble bir saniyede bulunur.",
+    ctaDownload:'Ücretsiz indir',
+    metaNoAds:'Reklamsız', metaOffline:'Çevrimdışı çalışır', metaLangs:'11 dil',
+    nextPrayer:'Sıradaki namaz',
+    prayers:{fajr:'İmsak',sunrise:'Güneş',dhuhr:'Öğle',asr:'İkindi',maghrib:'Akşam',isha:'Yatsı'},
+    startsIn:function(h,m){var s='';if(h>0)s+=h+' sa ';return s+m+' dk sonra başlıyor';},
+    startsNow:'şimdi başlıyor',
+    city:'Mekke', geoCity:'Konumum',
+    featEyebrow:'Özellikler', featTitle:'Günlük ibadet için her şey',
+    featLede:'Tek uygulamada yedi araç — gereksiz hiçbir şey yok; abonelik ve reklam da yok.',
+    f1t:'Çevrimdışı namaz vakitleri', f1d:'Dünyanın her şehri için hassas hesaplama — internetsiz bile. Sıradaki namaza geri sayım ve bir haftalık takvim.',
+    f2t:'Kıble pusulası', f2d:'Kalibrasyonlu Kâbe yönü ve ana ekranda mini pusula.',
+    f3t:"Çevirili Kur'an", f3d:'Tam mushaf ve sure sure çeviriler, ünlü hafızlardan ses kayıtları, yer imleri ve esnek okuma ayarları.',
+    f4t:'Zikirler ve dualar', f4d:'Sabah-akşam zikirleri, her durum için dualar — transkripsiyon, çeviri ve favorilerle.',
+    f5t:'İslami takvim', f5d:'Hicri ve miladi takvim yan yana; önemli günler ve bayramlar açıklamalarıyla.',
+    f6t:'Notlarım', f6d:"Kur'an yer imleri, favori dua ve zikirler — önemliye dönmek için hepsi tek panelde.",
+    langEyebrow:'Diller', langTitle:'Sizin dilinizde konuşur',
+    langLede:"Arayüz, Kur'an çevirileri ve zikir içerikleri yerelleştirildi. Ek dil paketleri uygulama içinden indirilebilir.",
+    dlTitle:"Qurb'u edinin",
+    dlLede:'Android ve iOS için mevcut. Reklam ve ücretli abonelik yok.',
+    gpSmall:'Şuradan edinin:', asSmall:'Şuradan indirin:',
+    themeLabel:'Temayı değiştir',
+    iosSoon:'iOS sürümü hâlâ geliştiriliyor — yakında, inşallah',
+    dlmTitle:'Qurb indir', dlmAndroid:'Android 64bit için', dlmIos:'iOS için', dlmVersion:'Sürüm', dlmSize:'Boyut', dlmAndroidOld:'Android 32bit için'
+  },
+  ja: {
+    dir:'ltr', native:'日本語', title:'Qurb — アッラーにもっと近く',
+    heroTitle:'アッラーに<em>もっと近く</em>',
+    lede:'<em>Qurb</em> は静かで正確なイスラムアプリ。礼拝時刻はオフラインで動作し、クルアーンは翻訳と朗誦者付き、キブラは一瞬で見つかります。',
+    ctaDownload:'無料でダウンロード',
+    metaNoAds:'広告なし', metaOffline:'オフライン対応', metaLangs:'11の言語',
+    nextPrayer:'次の礼拝',
+    prayers:{fajr:'ファジュル',sunrise:'日の出',dhuhr:'ズフル',asr:'アスル',maghrib:'マグリブ',isha:'イシャー'},
+    startsIn:function(h,m){var s='あと';if(h>0)s+=h+'時間';return s+m+'分で始まります';},
+    startsNow:'まもなく始まります',
+    city:'マッカ', geoCity:'現在地',
+    featEyebrow:'機能', featTitle:'日々のイバーダに必要なすべて',
+    featLede:'7つのツールを1つのアプリに。余計なもの、サブスク、広告はありません。',
+    f1t:'オフライン礼拝時刻', f1d:'世界中どの都市でも正確に計算。インターネット不要。次の礼拝までのカウントダウンと1週間分の予定表。',
+    f2t:'キブラコンパス', f2d:'カーバの方角をキャリブレーション付きで表示。ホーム画面にミニコンパスも。',
+    f3t:'翻訳付きクルアーン', f3d:'全ムスハフとスーラごとの翻訳、有名朗誦者の音声、ブックマークと柔軟な閲覧設定。',
+    f4t:'アズカールとドゥアー', f4d:'朝夕のアズカール、あらゆる場面のドゥアー。音写・翻訳・お気に入り付き。',
+    f5t:'イスラム暦', f5d:'ヒジュラ暦とグレゴリオ暦を並べて表示。重要な日付と祝日を解説付きで。',
+    f6t:'マイノート', f6d:'クルアーンのブックマーク、お気に入りのドゥアーとアズカールを1つのパネルに。',
+    langEyebrow:'言語', langTitle:'あなたの言語で',
+    langLede:'インターフェース、クルアーン翻訳、アズカールの内容はローカライズ済み。追加の言語パックはアプリ内でダウンロードできます。',
+    dlTitle:'Qurb を入手',
+    dlLede:'Android と iOS に対応。広告や有料サブスクはありません。',
+    gpSmall:'Google Play で', asSmall:'App Store で',
+    themeLabel:'テーマを切り替え',
+    iosSoon:'iOS版は現在開発中です — 近日公開予定、インシャアッラー',
+    dlmTitle:'Qurb をダウンロード', dlmAndroid:'Android 64bit 用', dlmIos:'iOS 用', dlmVersion:'バージョン', dlmSize:'サイズ', dlmAndroidOld:'Android 32bit 用'  },
+  ky: {
+    dir:'ltr', native:'Кыргызча', title:'Qurb — Аллахка жакын бол',
+    heroTitle:'Аллахка <em>жакын бол</em>',
+    lede:'<em>Qurb</em> — тынч жана так исламий тиркеме: намаз убактысы офлайн иштейт, Куран котормолор жана карылар менен окулат, ал эми кыбыла бир секундда табылат.',
+    ctaDownload:'Акысыз жүктөө',
+    metaNoAds:'Жарнамасыз', metaOffline:'Офлайн иштейт', metaLangs:'11 тил',
+    nextPrayer:'Кийинки намаз',
+    prayers:{fajr:'Багымдат',sunrise:'Күн чыгышы',dhuhr:'Бешим',asr:'Дигер',maghrib:'Шам',isha:'Куптан'},
+    startsIn:function(h,m){var s='';if(h>0)s+=h+' саат ';return s+m+' мүн кийин башталат';},
+    startsNow:'азыр башталат',
+    city:'Мекке', geoCity:'Менин жерим',
+    featEyebrow:'Мүмкүнчүлүктөр', featTitle:'Күнүмдүк ибадатка керектин баары',
+    featLede:'Бир тиркемеде жети курал — ашыкчасы жок, жазылуусуз жана жарнамасыз.',
+    f1t:'Намаз убактысы офлайн', f1d:'Дүйнөнүн каалаган шаары үчүн так эсеп — интернетсиз да. Кийинки намазга чейинки кайра санак жана бир жумалык тизме.',
+    f2t:'Кыбыла компасы', f2d:'Калибрлөө жана башкы экрандагы мини-компас менен Каабанын багыты.',
+    f3t:'Куран котормолор менен', f3d:'Толук мусхаф жана сүрөлөр боюнча котормолор, белгилүү карылардын аудиосу, кыстармалар жана ийкемдүү окуу жөндөөлөрү.',
+    f4t:'Азкарлар жана дубалар', f4d:'Эртең мененки жана кечки азкарлар, ар кандай учурга дубалар — транскрипция, котормо жана тандалмалар менен.',
+    f5t:'Ислам календары', f5d:'Хижра жана григориан календары катар, маанилүү даталар жана майрамдар түшүндүрмөлөрү менен.',
+    f6t:'Менин жазууларым', f6d:'Курандагы кыстармалар, тандалма дубалар жана азкарлар — баары бир панелде.',
+    langEyebrow:'Тилдер', langTitle:'Сиздин тилиңизде сүйлөйт',
+    langLede:'Интерфейс, Куран котормолору жана азкарлардын мазмуну локалдаштырылган. Кошумча тил пакеттерин тиркеменин ичинен жүктөсө болот.',
+    dlTitle:'Qurb-ту орнотуңуз',
+    dlLede:'Android жана iOS үчүн жеткиликтүү. Жарнама да, акы төлөнүүчү жазылуу да жок.',
+    gpSmall:'Жүктөө:', asSmall:'Жүктөө:',
+    themeLabel:'Теманы алмаштыруу',
+    iosSoon:'iOS версиясы азырынча иштелип жатат — жакында чыгат, ин ша Аллах',
+    dlmTitle:'Qurb жүктөө', dlmAndroid:'Android 64bit үчүн', dlmIos:'iOS үчүн', dlmVersion:'Версия', dlmSize:'Көлөмү', dlmAndroidOld:'Android 32bit үчүн'
+  },
+  az: {
+    dir:'ltr', native:'Azərbaycan', title:'Qurb — Allaha daha yaxın ol',
+    heroTitle:'Allaha <em>daha yaxın ol</em>',
+    lede:'<em>Qurb</em> — sakit və dəqiq İslami tətbiq: namaz vaxtları oflayn işləyir, Quran tərcümələr və qarilərlə oxunur, qiblə bir saniyəyə tapılır.',
+    ctaDownload:'Pulsuz yüklə',
+    metaNoAds:'Reklamsız', metaOffline:'Oflayn işləyir', metaLangs:'11 dil',
+    nextPrayer:'Növbəti namaz',
+    prayers:{fajr:'Sübh',sunrise:'Günəş',dhuhr:'Zöhr',asr:'Əsr',maghrib:'Məğrib',isha:'İşa'},
+    startsIn:function(h,m){var s='';if(h>0)s+=h+' saat ';return s+m+' dəq sonra başlayır';},
+    startsNow:'indi başlayır',
+    city:'Məkkə', geoCity:'Mənim yerim',
+    featEyebrow:'İmkanlar', featTitle:'Gündəlik ibadət üçün hər şey',
+    featLede:'Bir tətbiqdə yeddi alət — artıq heç nə, abunə və reklam yoxdur.',
+    f1t:'Oflayn namaz vaxtları', f1d:'Dünyanın istənilən şəhəri üçün dəqiq hesablama — internetsiz belə. Növbəti namaza geri sayım və bir həftəlik cədvəl.',
+    f2t:'Qiblə kompası', f2d:'Kalibrləmə və ana ekranda mini kompasla Kəbə istiqaməti.',
+    f3t:'Tərcüməli Quran', f3d:'Tam müshəf və surələr üzrə tərcümələr, məşhur qarilərin audiosu, əlfəcinlər və çevik oxu ayarları.',
+    f4t:'Zikrlər və dualar', f4d:'Səhər-axşam zikrləri, hər vəziyyət üçün dualar — transkripsiya, tərcümə və seçilmişlərlə.',
+    f5t:'İslam təqvimi', f5d:'Hicri və miladi təqvim yanaşı, mühüm tarixlər və bayramlar izahlarla.',
+    f6t:'Qeydlərim', f6d:'Qurandakı əlfəcinlər, seçilmiş dua və zikrlər — hamısı bir paneldə.',
+    langEyebrow:'Dillər', langTitle:'Sizin dilinizdə danışır',
+    langLede:'İnterfeys, Quran tərcümələri və zikr məzmunu lokallaşdırılıb. Əlavə dil paketlərini tətbiqin içindən yükləmək olar.',
+    dlTitle:'Qurb-u əldə edin',
+    dlLede:'Android və iOS üçün mövcuddur. Reklam və ödənişli abunə yoxdur.',
+    gpSmall:'Buradan əldə et:', asSmall:'Buradan yüklə:',
+    themeLabel:'Temanı dəyiş',
+    iosSoon:'iOS versiyası hələ hazırlanır — tezliklə, inşallah',
+    dlmTitle:'Qurb-u yüklə', dlmAndroid:'Android 64bit üçün', dlmIos:'iOS üçün', dlmVersion:'Versiya', dlmSize:'Həcm', dlmAndroidOld:'Android 32bit üçün'
+  },
+  uz: {
+    dir:'ltr', native:'Oʻzbekcha', title:'Qurb — Allohga yaqinroq boʻl',
+    heroTitle:'Allohga <em>yaqinroq boʻl</em>',
+    lede:'<em>Qurb</em> — sokin va aniq islomiy ilova: namoz vaqtlari oflayn ishlaydi, Qurʼon tarjimalar va qorilar bilan oʻqiladi, qibla bir soniyada topiladi.',
+    ctaDownload:'Bepul yuklab olish',
+    metaNoAds:'Reklamasiz', metaOffline:'Oflayn ishlaydi', metaLangs:'11 til',
+    nextPrayer:'Keyingi namoz',
+    prayers:{fajr:'Bomdod',sunrise:'Quyosh',dhuhr:'Peshin',asr:'Asr',maghrib:'Shom',isha:'Xufton'},
+    startsIn:function(h,m){var s='';if(h>0)s+=h+' soat ';return s+m+' daq keyin boshlanadi';},
+    startsNow:'hozir boshlanadi',
+    city:'Makka', geoCity:'Mening joyim',
+    featEyebrow:'Imkoniyatlar', featTitle:'Kundalik ibodat uchun hamma narsa',
+    featLede:'Bitta ilovada yettita vosita — ortiqcha narsa, obuna va reklama yoʻq.',
+    f1t:'Namoz vaqtlari oflayn', f1d:'Dunyoning istalgan shahri uchun aniq hisob — internetsiz ham. Keyingi namozgacha teskari sanoq va bir haftalik jadval.',
+    f2t:'Qibla kompasi', f2d:'Kalibrlash va bosh ekrandagi mini kompas bilan Kaʼba yoʻnalishi.',
+    f3t:'Tarjimali Qurʼon', f3d:'Toʻliq mushaf va suralar boʻyicha tarjimalar, mashhur qorilar audiosi, xatchoʻplar va moslashuvchan oʻqish sozlamalari.',
+    f4t:'Azkorlar va duolar', f4d:'Ertalabki va kechki azkorlar, har holat uchun duolar — transkripsiya, tarjima va sevimlilar bilan.',
+    f5t:'Islom taqvimi', f5d:'Hijriy va grigorian taqvimi yonma-yon, muhim sanalar va bayramlar izohlari bilan.',
+    f6t:'Eslatmalarim', f6d:'Qurʼondagi xatchoʻplar, sevimli duo va azkorlar — hammasi bitta panelda.',
+    langEyebrow:'Tillar', langTitle:'Sizning tilingizda gapiradi',
+    langLede:'Interfeys, Qurʼon tarjimalari va azkorlar mazmuni mahalliylashtirilgan. Qoʻshimcha til paketlarini ilova ichidan yuklab olish mumkin.',
+    dlTitle:'Qurbʼni oʻrnating',
+    dlLede:'Android va iOS uchun mavjud. Reklama va pullik obuna yoʻq.',
+    gpSmall:'Yuklab olish:', asSmall:'Yuklab olish:',
+    themeLabel:'Mavzuni almashtirish',
+    iosSoon:'iOS versiyasi hali ishlab chiqilmoqda — tez orada, in sha Alloh',
+    dlmTitle:'Qurb yuklab olish', dlmAndroid:'Android 64bit uchun', dlmIos:'iOS uchun', dlmVersion:'Versiya', dlmSize:'Hajmi', dlmAndroidOld:'Android 32bit uchun'
+  },
+  tg: {
+    dir:'ltr', native:'Тоҷикӣ', title:'Qurb — Ба Аллоҳ наздиктар бош',
+    heroTitle:'Ба Аллоҳ <em>наздиктар бош</em>',
+    lede:'<em>Qurb</em> — замимаи исломии ором ва дақиқ: вақти намоз офлайн кор мекунад, Қуръон бо тарҷумаҳо ва қориён хонда мешавад, қибла дар як сония ёфт мешавад.',
+    ctaDownload:'Ройгон боргирӣ кунед',
+    metaNoAds:'Бе реклама', metaOffline:'Офлайн кор мекунад', metaLangs:'11 забон',
+    nextPrayer:'Намози навбатӣ',
+    prayers:{fajr:'Бомдод',sunrise:'Тулӯи офтоб',dhuhr:'Пешин',asr:'Аср',maghrib:'Шом',isha:'Хуфтан'},
+    startsIn:function(h,m){var s='пас аз ';if(h>0)s+=h+' соат ';return s+m+' дақиқа оғоз мешавад';},
+    startsNow:'ҳозир оғоз мешавад',
+    city:'Макка', geoCity:'Ҷои ман',
+    featEyebrow:'Имкониятҳо', featTitle:'Ҳама чиз барои ибодати ҳаррӯза',
+    featLede:'Ҳафт восита дар як замима — бе зиёдатӣ, бе обуна ва бе реклама.',
+    f1t:'Вақти намоз офлайн', f1d:'Ҳисоби дақиқ барои ҳар шаҳри ҷаҳон — ҳатто бе интернет. Ҳисоби баръакс то намози навбатӣ ва ҷадвали як ҳафта.',
+    f2t:'Қутбнамои қибла', f2d:'Самти Каъба бо калибровка ва қутбнамои хурд дар экрани асосӣ.',
+    f3t:'Қуръон бо тарҷумаҳо', f3d:'Мусҳафи пурра ва тарҷумаҳо аз рӯи сураҳо, аудиои қориёни машҳур, хатчӯбҳо ва танзимоти хониш.',
+    f4t:'Азкорҳо ва дуоҳо', f4d:'Азкорҳои субҳу шом, дуоҳо барои ҳар ҳолат — бо транскрипсия, тарҷума ва дӯстдоштаҳо.',
+    f5t:'Тақвими исломӣ', f5d:'Ҳиҷрӣ ва григорианӣ паҳлӯи ҳам, санаҳои муҳим ва идҳо бо шарҳ.',
+    f6t:'Қайдҳои ман', f6d:'Хатчӯбҳои Қуръон, дуоҳо ва азкорҳои дӯстдошта — ҳама дар як панел.',
+    langEyebrow:'Забонҳо', langTitle:'Бо забони шумо гап мезанад',
+    langLede:'Интерфейс, тарҷумаҳои Қуръон ва мазмуни азкорҳо маҳаллигардонида шудаанд. Бастаҳои иловагии забонро аз дохили замима боргирӣ кардан мумкин аст.',
+    dlTitle:'Qurb-ро насб кунед',
+    dlLede:'Барои Android ва iOS дастрас аст. Бе реклама ва обунаи пулакӣ.',
+    gpSmall:'Боргирӣ:', asSmall:'Боргирӣ:',
+    themeLabel:'Иваз кардани мавзӯъ',
+    iosSoon:'Нусхаи iOS ҳанӯз таҳия мешавад — ба зудӣ, ин шо Аллоҳ',
+    dlmTitle:'Боргирии Qurb', dlmAndroid:'Барои Android 64bit', dlmIos:'Барои iOS', dlmVersion:'Версия', dlmSize:'Ҳаҷм', dlmAndroidOld:'Барои Android 32bit'
+  },
+  ko: {
+    dir:'ltr', native:'한국어', title:'Qurb — 알라께 더 가까이',
+    heroTitle:'알라께 <em>더 가까이</em>',
+    lede:'<em>Qurb</em>는 조용하고 정확한 이슬람 앱입니다. 예배 시간은 오프라인으로 작동하고, 꾸란은 번역과 낭송가와 함께 읽으며, 끼블라는 1초 만에 찾을 수 있습니다.',
+    ctaDownload:'무료 다운로드',
+    metaNoAds:'광고 없음', metaOffline:'오프라인 지원', metaLangs:'11개 언어',
+    nextPrayer:'다음 예배',
+    prayers:{fajr:'파즈르',sunrise:'일출',dhuhr:'주흐르',asr:'아스르',maghrib:'마그리브',isha:'이샤'},
+    startsIn:function(h,m){var s='';if(h>0)s+=h+'시간 ';return s+m+'분 후에 시작';},
+    startsNow:'곧 시작됩니다',
+    city:'메카', geoCity:'내 위치',
+    featEyebrow:'기능', featTitle:'매일의 이바다를 위한 모든 것',
+    featLede:'하나의 앱에 7가지 도구 — 불필요한 것, 구독, 광고가 없습니다.',
+    f1t:'오프라인 예배 시간', f1d:'전 세계 모든 도시를 위한 정확한 계산 — 인터넷 없이도. 다음 예배까지 카운트다운과 일주일 일정.',
+    f2t:'끼블라 나침반', f2d:'보정 기능과 홈 화면의 미니 나침반으로 카바 방향을 확인합니다.',
+    f3t:'번역이 있는 꾸란', f3d:'전체 무스하프와 수라별 번역, 유명 낭송가의 오디오, 북마크와 유연한 읽기 설정.',
+    f4t:'아즈카르와 두아', f4d:'아침저녁 아즈카르, 모든 상황을 위한 두아 — 음역, 번역, 즐겨찾기 포함.',
+    f5t:'이슬람 달력', f5d:'히즈라력과 그레고리력을 나란히, 중요한 날짜와 명절을 설명과 함께.',
+    f6t:'내 노트', f6d:'꾸란 북마크, 즐겨찾는 두아와 아즈카르 — 모두 한 패널에.',
+    langEyebrow:'언어', langTitle:'당신의 언어로',
+    langLede:'인터페이스, 꾸란 번역, 아즈카르 콘텐츠가 현지화되어 있습니다. 추가 언어 팩은 앱에서 바로 다운로드할 수 있습니다.',
+    dlTitle:'Qurb를 받으세요',
+    dlLede:'Android와 iOS에서 사용 가능합니다. 광고나 유료 구독이 없습니다.',
+    gpSmall:'다운로드:', asSmall:'다운로드:',
+    themeLabel:'테마 전환',
+    iosSoon:'iOS 버전은 아직 개발 중입니다 — 곧 출시됩니다, 인샤알라',
+    dlmTitle:'Qurb 다운로드', dlmAndroid:'Android 64bit용', dlmIos:'iOS용', dlmVersion:'버전', dlmSize:'용량', dlmAndroidOld:'Android 32bit용'
+  }
+};
+
+var currentLang = 'ru';
+var usingGeo = false;
+
+function applyLang(code){
+  currentLang = code;
+  var t = I18N[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = t.dir;
+  document.title = t.title;
+  document.getElementById('heroTitle').innerHTML = t.heroTitle;
+  document.getElementById('langLabel').textContent = t.native;
+  document.getElementById('themeBtn').setAttribute('aria-label', t.themeLabel);
+  document.querySelectorAll('[data-i18n]').forEach(function(el){
+    var key = el.getAttribute('data-i18n');
+    if(t[key] === undefined) return;
+    if(key === 'lede') el.innerHTML = t[key]; // содержит <em>Qurb</em>
+    else el.textContent = t[key];
+  });
+  document.querySelectorAll('#langMenu button').forEach(function(b){
+    b.classList.toggle('current', b.dataset.lang === code);
+  });
+  // названия намазов в макете
+  var ORDER = ['fajr','sunrise','dhuhr','asr','maghrib','isha'];
+  ORDER.forEach(function(k){
+    var row = document.querySelector('.ptime[data-key="'+k+'"]');
+    if(row) row.firstElementChild.textContent = t.prayers[k];
+  });
+  document.getElementById('cityName').textContent = usingGeo ? (geoCityName || t.geoCity) : t.city;
+  renderPrayers();
+  if(usingGeo && typeof fetchCityName === 'function') fetchCityName();
+}
+
+/* выпадающее меню языка */
+var langBtn = document.getElementById('langBtn');
+var langMenu = document.getElementById('langMenu');
+langBtn.addEventListener('click', function(e){
+  e.stopPropagation();
+  var open = langMenu.classList.toggle('open');
+  langBtn.setAttribute('aria-expanded', open);
+});
+langMenu.addEventListener('click', function(e){
+  var b = e.target.closest('button[data-lang]');
+  if(!b) return;
+  applyLang(b.dataset.lang);
+  langMenu.classList.remove('open');
+  langBtn.setAttribute('aria-expanded','false');
+});
+document.addEventListener('click', function(){
+  langMenu.classList.remove('open');
+  langBtn.setAttribute('aria-expanded','false');
+});
+
+/* ============================================================
+   ТЕМА — светлая / тёмная, как в приложении
+   ============================================================ */
+var themeBtn = document.getElementById('themeBtn');
+var iconMoon = document.getElementById('iconMoon');
+var iconSun = document.getElementById('iconSun');
+function setTheme(mode){
+  document.documentElement.setAttribute('data-theme', mode);
+  iconMoon.style.display = mode === 'light' ? '' : 'none';
+  iconSun.style.display = mode === 'dark' ? '' : 'none';
+  drawWallpaper();
+  restartLive();
+}
+themeBtn.addEventListener('click', function(){
+  var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  setTheme(next);
+});
+
+/* ============================================================
+   ОБОИ ГЛАВНОГО ЭКРАНА — порт PaperBackground из wallpapers.dart
+   • Светлая: градиент #DFD8C3 → #CFC7AE
+   • Тёмная:  градиент #181913 → #101110
+   Живой слой (как LiveWallpaperState в приложении):
+   • Тёмная:  «Сеть» (PlexusOverlay) — 60+ узлов, линии, мерцающие звёзды
+   • Светлая: «Нур» (NurLightOverlay) — 6 золотых лучей и пылинки
+   ============================================================ */
+var wpCanvas = document.getElementById('wallpaper');
+var liveCanvas = document.getElementById('live');
+var wpCtx = wpCanvas.getContext ? wpCanvas.getContext('2d') : null;
+var liveCtx = liveCanvas.getContext ? liveCanvas.getContext('2d') : null;
+var DPR = Math.min(window.devicePixelRatio || 1, 2);
+var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var liveRAF = null, liveLast = 0;
+var plexusNodes = [], plexusStars = [], nurDust = [], nurT = 0;
+
+function isDark(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }
+
+function drawWallpaper(){
+  if(!wpCtx) return;
+  var w = window.innerWidth, h = window.innerHeight;
+  wpCanvas.width = w*DPR; wpCanvas.height = h*DPR;
+  wpCtx.setTransform(DPR,0,0,DPR,0,0);
+  var dark = isDark();
+  // базовый градиент «бумаги» — цвета из PaperBackground
+  var grad = wpCtx.createLinearGradient(0,0,0,h);
+  if(dark){ grad.addColorStop(0,'#181913'); grad.addColorStop(1,'#101110'); }
+  else    { grad.addColorStop(0,'#DFD8C3'); grad.addColorStop(1,'#CFC7AE'); }
+  wpCtx.fillStyle = grad;
+  wpCtx.fillRect(0,0,w,h);
+}
+
+/* --- «Сеть» (Plexus) — параметры из _PlexusOverlayState/_PlexusPainter --- */
+function initPlexus(w, h){
+  // плотность пониже, чтобы сеть не была перегруженной
+  var count = Math.max(30, Math.min(85, Math.round(w*h/(390*844)*38)));
+  plexusNodes = [];
+  for(var i=0;i<count;i++){
+    plexusNodes.push({
+      x: Math.random()*w, y: Math.random()*h,
+      vx: (Math.random()-0.5)*16,   // px/сек — как в Dart
+      vy: (Math.random()-0.5)*16,
+      r: Math.random()*1.8 + 0.9
+    });
+  }
+  var sn = Math.round(count*2.2);
+  plexusStars = [];
+  for(var s=0;s<sn;s++){
+    plexusStars.push({
+      x: Math.random()*w, y: Math.random()*h,
+      r: Math.random()*1.0 + 0.2,
+      phase: Math.random()*6.2832,
+      speed: Math.random()*1.5 + 0.6
+    });
+  }
+}
+function drawPlexus(dt){
+  var w = liveCanvas.width/DPR, h = liveCanvas.height/DPR;
+  liveCtx.clearRect(0,0,w,h);
+  var opacity = 0.55, colorRGB = '236,235,227'; // #ECEBE3
+  for(var i=0;i<plexusNodes.length;i++){
+    var n = plexusNodes[i];
+    n.x += n.vx*dt; n.y += n.vy*dt;
+    if(n.x < -30) n.x = w+30; if(n.x > w+30) n.x = -30;
+    if(n.y < -30) n.y = h+30; if(n.y > h+30) n.y = -30;
+  }
+  // мерцающие звёзды
+  for(var s=0;s<plexusStars.length;s++){
+    var st = plexusStars[s];
+    st.phase += st.speed*dt;
+    var a = (0.22 + 0.35*(0.5 + 0.5*Math.sin(st.phase)))*opacity;
+    liveCtx.fillStyle = 'rgba('+colorRGB+','+a.toFixed(3)+')';
+    liveCtx.beginPath(); liveCtx.arc(st.x, st.y, st.r, 0, 6.2832); liveCtx.fill();
+  }
+  // линии между близкими узлами
+  var link = Math.max(90, Math.min(320, Math.min(w,h)*0.22));
+  liveCtx.lineWidth = 0.7;
+  for(var a1=0;a1<plexusNodes.length;a1++){
+    var A = plexusNodes[a1];
+    for(var b1=a1+1;b1<plexusNodes.length;b1++){
+      var B = plexusNodes[b1];
+      var dx = A.x-B.x, dy = A.y-B.y;
+      var d = Math.sqrt(dx*dx+dy*dy);
+      if(d < link){
+        var op = (1 - d/link)*0.55*opacity;
+        liveCtx.strokeStyle = 'rgba('+colorRGB+','+op.toFixed(3)+')';
+        liveCtx.beginPath(); liveCtx.moveTo(A.x,A.y); liveCtx.lineTo(B.x,B.y); liveCtx.stroke();
+      }
+    }
+  }
+  // узлы
+  liveCtx.fillStyle = 'rgba('+colorRGB+','+(0.85*opacity).toFixed(3)+')';
+  for(var i2=0;i2<plexusNodes.length;i2++){
+    var n2 = plexusNodes[i2];
+    liveCtx.beginPath(); liveCtx.arc(n2.x, n2.y, n2.r, 0, 6.2832); liveCtx.fill();
+  }
+}
+
+/* --- «Нур» — параметры из NurLightOverlay/_NurPainter --- */
+function initNur(w, h){
+  var count = Math.max(40, Math.min(110, Math.round(w*h/(390*844)*46)));
+  nurDust = [];
+  for(var i=0;i<count;i++){
+    nurDust.push({
+      x: Math.random()*w, y: Math.random()*h,
+      r: 1.2 + Math.random()*2.6,
+      vy: -(3.0 + Math.random()*6.0),   // пылинки поднимаются
+      phase: Math.random()*6.2832,
+      sway: 0.5 + Math.random()
+    });
+  }
+  nurT = 0;
+}
+function drawNur(dt){
+  var w = liveCanvas.width/DPR, h = liveCanvas.height/DPR;
+  liveCtx.clearRect(0,0,w,h);
+  nurT += dt;
+  // 6 золотых лучей из точки над экраном (beamColor #CB8B2E)
+  var beams = 6;
+  var sx = w*(0.5 + 0.15*Math.sin(nurT*0.3));
+  var sy = -h*0.1;
+  var len = h*1.4;
+  var wdt = Math.min(w,h)*0.10;
+  for(var i=0;i<beams;i++){
+    var ang = -Math.PI/2 + (i-(beams-1)/2)*0.16 + Math.sin(nurT*0.4+i)*0.02;
+    var x2 = sx + Math.cos(ang)*len;
+    var y2 = sy + Math.sin(ang)*len;
+    var px = Math.cos(ang+Math.PI/2)*wdt;
+    var py = Math.sin(ang+Math.PI/2)*wdt;
+    var g = liveCtx.createLinearGradient(sx, sy, x2, y2);
+    g.addColorStop(0, 'rgba(203,139,46,0.32)');
+    g.addColorStop(1, 'rgba(203,139,46,0)');
+    liveCtx.fillStyle = g;
+    liveCtx.beginPath();
+    liveCtx.moveTo(sx-px, sy-py);
+    liveCtx.lineTo(sx+px, sy+py);
+    liveCtx.lineTo(x2+px*2, y2+py*2);
+    liveCtx.lineTo(x2-px*2, y2-py*2);
+    liveCtx.closePath();
+    liveCtx.fill();
+  }
+  // пылинки (dustColor #9A7320): поднимаются, покачиваются, мерцают
+  for(var d1=0;d1<nurDust.length;d1++){
+    var d = nurDust[d1];
+    d.phase += d.sway*dt;
+    d.y += d.vy*dt;
+    d.x += Math.sin(d.phase)*5.0*dt;
+    if(d.y < -2){ d.y = h+2; d.x = Math.random()*w; }
+    var a = 0.35 + 0.40*(0.5 + 0.5*Math.sin(d.phase));
+    liveCtx.fillStyle = 'rgba(154,115,32,'+a.toFixed(3)+')';
+    liveCtx.beginPath(); liveCtx.arc(d.x, d.y, d.r, 0, 6.2832); liveCtx.fill();
+  }
+}
+
+function liveFrame(ts){
+  // троттлинг ~30 fps — как в приложении (бережёт батарею)
+  if(ts - liveLast < 28){ liveRAF = requestAnimationFrame(liveFrame); return; }
+  var dt = (ts - liveLast)/1000;
+  if(dt <= 0 || dt > 0.1) dt = 0.016;
+  liveLast = ts;
+  if(isDark()) drawPlexus(dt); else drawNur(dt);
+  if(!reduceMotion) liveRAF = requestAnimationFrame(liveFrame);
+}
+function restartLive(){
+  if(!liveCtx) return;
+  if(liveRAF) cancelAnimationFrame(liveRAF);
+  var w = window.innerWidth, h = window.innerHeight;
+  liveCanvas.width = w*DPR; liveCanvas.height = h*DPR;
+  liveCtx.setTransform(DPR,0,0,DPR,0,0);
+  if(isDark()) initPlexus(w, h); else initNur(w, h);
+  liveLast = 0;
+  if(reduceMotion){ // один статичный кадр
+    if(isDark()) drawPlexus(0.016); else drawNur(0.016);
+  } else {
+    liveRAF = requestAnimationFrame(liveFrame);
+  }
+}
+window.addEventListener('resize', function(){
+  drawWallpaper();
+  restartLive();
+});
+window.addEventListener('orientationchange', function(){
+  setTimeout(function(){ drawWallpaper(); restartLive(); }, 250);
+});
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden){
+    if(liveRAF) cancelAnimationFrame(liveRAF);
+  } else {
+    liveLast = 0;
+    if(!reduceMotion && liveCtx) liveRAF = requestAnimationFrame(liveFrame);
+  }
+});
+
+/* ============================================================
+   Живой расчёт времени намаза (астрономический, офлайн)
+   Метод: Muslim World League (Фаджр 18°, Иша 17°), Аср — ханафи.
+   ============================================================ */
+var DEG = Math.PI/180;
+/* ============================================================
+   Точный порт PrayerCalc из приложения (prayer_calc.dart).
+   Те же формулы, методы и правила, что в Qurb:
+   • Мекка (по умолчанию): метод 4 — Умм аль-Кура (Фаджр 18.5°,
+     Иша = Магриб + 90 мин), Аср — шафиитский, UTC+3 —
+     совпадает с официальным расписанием Мекки.
+   • Геолокация: метод 14 — ДУМ России (Фаджр 16°, Иша 15°),
+     Аср — ханафитский; часовой пояс устройства —
+     как настройки приложения по умолчанию.
+   Правило высоких широт: середина ночи (Middle of Night).
+   ============================================================ */
+var lat = 21.4225, lon = 39.8262;      // Мекка по умолчанию
+var displayTZ = 'Asia/Riyadh';          // время показываем по Мекке
+var geoCityName = null;                 // название города пользователя
+var placeUtcOffset = 3;                 // UTC+3 (Мекка)
+var calcMethod = 4;                     // Умм аль-Кура
+var asrHanafi = false;                  // в Мекке Аср шафиитский
+
+var METHODS = {
+  3:  {fajr:18,   isha:17,   ishaMin:0},   // MWL
+  4:  {fajr:18.5, isha:null, ishaMin:90},  // Umm al-Qura (Мекка)
+  14: {fajr:16,   isha:15,   ishaMin:0}    // ДУМ России — дефолт приложения
+};
+
+function rad(x){ return x*DEG; }
+function degn(x){ return x/DEG; }
+
+function julianDate(y, m, d){
+  if(m <= 2){ y -= 1; m += 12; }
+  var a = Math.floor(y/100);
+  var b = 2 - a + Math.floor(a/4);
+  return Math.floor(365.25*(y+4716)) + Math.floor(30.6001*(m+1)) + d + b - 1524.5;
+}
+function sunPosition(jd){
+  var d = jd - 2451545.0;
+  var g = rad(((357.529 + 0.98560028*d) % 360 + 360) % 360);
+  var q = ((280.459 + 0.98564736*d) % 360 + 360) % 360;
+  var l = rad(((q + 1.915*Math.sin(g) + 0.020*Math.sin(2*g)) % 360 + 360) % 360);
+  var e = rad(23.439 - 0.00000036*d);
+  var decl = Math.asin(Math.sin(e)*Math.sin(l));
+  var ra = degn(Math.atan2(Math.cos(e)*Math.sin(l), Math.cos(l)))/15.0;
+  var eqt = q/15.0 - ra;
+  eqt = ((eqt % 24) + 24) % 24; if(eqt > 12) eqt -= 24; // нормализация
+  return {decl: decl, eqt: eqt};
+}
+function hourAngle(angleDeg, latDeg, decl){
+  var a = rad(angleDeg), latR = rad(latDeg);
+  var x = (-Math.sin(a) - Math.sin(latR)*Math.sin(decl)) / (Math.cos(latR)*Math.cos(decl));
+  if(x < -1 || x > 1) return NaN;
+  return degn(Math.acos(x))/15.0;
+}
+function asrHourAngle(factor, latDeg, decl){
+  var latR = rad(latDeg);
+  var alt = Math.atan(1/(factor + Math.tan(Math.abs(latR - decl))));
+  var x = (Math.sin(alt) - Math.sin(latR)*Math.sin(decl)) / (Math.cos(latR)*Math.cos(decl));
+  if(x < -1 || x > 1) return NaN;
+  return degn(Math.acos(x))/15.0;
+}
+// правило высоких широт «середина ночи» — как HighLatRule.middleOfNight
+function adjustHighLat(time, base, night, isFajr){
+  var limit = night/2.0;
+  if(!isNaN(time)){
+    var portion = isFajr ? (base - time) : (time - base);
+    if(portion <= limit) return time;
+  }
+  return isFajr ? base - limit : base + limit;
+}
+// расчёт на дату (локальную для места): возвращает Date-объекты
+function prayerTimes(date){
+  var y = date.getFullYear(), m = date.getMonth()+1, d = date.getDate();
+  var p = METHODS[calcMethod] || METHODS[3];
+  var jd = julianDate(y, m, d);
+  var sp = sunPosition(jd);
+  var dec = sp.decl;
+
+  // солнечный полдень в местном времени места
+  var dhuhr = 12.0 + placeUtcOffset - lon/15.0 - sp.eqt;
+
+  var sunriseHA = hourAngle(0.833, lat, dec);
+  var maghribHA = hourAngle(0.833, lat, dec);
+  var sunrise = isNaN(sunriseHA) ? dhuhr - 6.0 : dhuhr - sunriseHA;
+  var maghrib = isNaN(maghribHA) ? dhuhr + 6.0 : dhuhr + maghribHA;
+
+  var asrHA = asrHourAngle(asrHanafi ? 2.0 : 1.0, lat, dec);
+  var asrT = isNaN(asrHA) ? dhuhr + (maghrib - dhuhr)*0.6 : dhuhr + asrHA;
+
+  var fajr = dhuhr - hourAngle(p.fajr, lat, dec);
+  var isha;
+  if(p.isha !== null) isha = dhuhr + hourAngle(p.isha, lat, dec);
+  else isha = maghrib + p.ishaMin/60.0;
+
+  var night = 24.0 - (maghrib - sunrise);
+  fajr = adjustHighLat(fajr, sunrise, night, true);
+  if(p.isha !== null){
+    isha = adjustHighLat(isha, maghrib, night, false);
+  } else if(isNaN(isha)){
+    isha = maghrib + p.ishaMin/60.0;
+  }
+
+  function toDate(hLocal){
+    if(hLocal == null || isNaN(hLocal)) return null;
+    var hUTC = hLocal - placeUtcOffset;
+    var t = new Date(Date.UTC(y, m-1, d, 0, 0, 0));
+    t.setTime(t.getTime() + hUTC*3600000);
+    return t;
+  }
+  return {
+    fajr: toDate(fajr), sunrise: toDate(sunrise), dhuhr: toDate(dhuhr),
+    asr: toDate(asrT), maghrib: toDate(maghrib), isha: toDate(isha)
+  };
+}
+var LOCALE_MAP = {ru:'ru-RU', kk:'kk-KZ', en:'en-GB', ar:'ar', tr:'tr-TR', ja:'ja-JP', ky:'ky-KG', az:'az-AZ', uz:'uz-UZ', tg:'tg-TJ', ko:'ko-KR'};
+function fmtTime(t){
+  if(!t) return '—';
+  var opts = {hour:'2-digit', minute:'2-digit'};
+  if(displayTZ) opts.timeZone = displayTZ;
+  try{ return t.toLocaleTimeString('ru-RU', opts); }
+  catch(e){ return t.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}); }
+}
+function hijriLine(now){
+  var loc = LOCALE_MAP[currentLang] || 'ru-RU';
+  var tz = displayTZ ? {timeZone: displayTZ} : {};
+  var hijri = '';
+  try{
+    hijri = new Intl.DateTimeFormat(loc + '-u-ca-islamic-umalqura',
+      Object.assign({day:'numeric', month:'long'}, tz)).format(now);
+  }catch(e){}
+  var greg;
+  try{ greg = now.toLocaleDateString(loc, Object.assign({day:'numeric', month:'long'}, tz)); }
+  catch(e){ greg = now.toLocaleDateString(loc, {day:'numeric', month:'long'}); }
+  return hijri ? greg + ' · ' + hijri : greg;
+}
+function placeDate(now){
+  // дата «сегодня» в часовом поясе места расчёта
+  if(!displayTZ) return now;
+  try{
+    var parts = new Intl.DateTimeFormat('en-CA', {timeZone: displayTZ, year:'numeric', month:'2-digit', day:'2-digit'}).format(now);
+    var seg = parts.split('-');
+    return new Date(parseInt(seg[0],10), parseInt(seg[1],10)-1, parseInt(seg[2],10), 12, 0, 0);
+  }catch(e){ return now; }
+}
+function renderPrayers(){
+  try{
+  var t = I18N[currentLang];
+  var now = new Date();
+  var today = prayerTimes(placeDate(now));
+  var ORDER = ['fajr','sunrise','dhuhr','asr','maghrib','isha'];
+  ORDER.forEach(function(k){
+    var row = document.querySelector('.ptime[data-key="'+k+'"]');
+    if(row) row.lastElementChild.textContent = fmtTime(today[k]);
+  });
+  // следующий намаз (восход не считается намазом)
+  var prayers = ['fajr','dhuhr','asr','maghrib','isha'];
+  var nextKey = null, nextTime = null;
+  for(var i=0;i<prayers.length;i++){
+    var k = prayers[i];
+    if(today[k] && today[k] > now){ nextKey = k; nextTime = today[k]; break; }
+  }
+  if(!nextKey){
+    var base = placeDate(now);
+    var tomorrow = new Date(base); tomorrow.setDate(base.getDate()+1);
+    nextKey = 'fajr'; nextTime = prayerTimes(tomorrow).fajr;
+  }
+  document.getElementById('nextName').textContent = nextTime ? t.prayers[nextKey] : '—';
+  if(!nextTime) document.getElementById('nextUntil').textContent = '';
+  if(nextTime){
+    var totalMin = Math.max(0, Math.round((nextTime - now)/60000));
+    var h = Math.floor(totalMin/60), min = totalMin % 60;
+    document.getElementById('nextUntil').textContent =
+      (h === 0 && min === 0) ? t.startsNow : t.startsIn(h, min);
+  }
+  document.getElementById('dateLine').textContent = hijriLine(now);
+  // текущий намаз — последний начавшийся (включая восход), как в приложении
+  var currentKey = 'isha'; // до фаджра действует иша
+  ORDER.forEach(function(k){
+    if(today[k] && today[k] <= now) currentKey = k;
+  });
+  document.querySelectorAll('.ptime').forEach(function(r){
+    r.classList.toggle('active', r.dataset.key === currentKey);
+  });
+  }catch(err){ /* расчёт не должен ронять страницу */ }
+}
+setInterval(renderPrayers, 15000);
+
+/* геолокация: если пользователь разрешил — его город и его времена,
+   иначе остаётся Мекка */
+function fetchCityName(){
+  if(!usingGeo) return;
+  var langCode = currentLang === 'kk' ? 'kk' : currentLang;
+  fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat +
+        '&longitude=' + lon + '&localityLanguage=' + langCode)
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      geoCityName = d.city || d.locality || d.principalSubdivision || null;
+      var el = document.getElementById('cityName');
+      if(el) el.textContent = geoCityName || I18N[currentLang].geoCity;
+    })
+    .catch(function(){ /* оставим «Моё местоположение» */ });
+}
+if(navigator.geolocation){
+  navigator.geolocation.getCurrentPosition(function(pos){
+    lat = pos.coords.latitude; lon = pos.coords.longitude;
+    usingGeo = true;
+    displayTZ = null; // время в поясе пользователя
+    placeUtcOffset = -new Date().getTimezoneOffset()/60; // пояс устройства (с летним временем)
+    calcMethod = 14;  // ДУМ России — как в приложении по умолчанию
+    asrHanafi = true; // ханафитский Аср — как в приложении
+    geoCityName = null;
+    document.getElementById('cityName').textContent = I18N[currentLang].geoCity;
+    renderPrayers();
+    fetchCityName();
+  }, function(){ /* отказ — остаётся Мекка */ }, {timeout:6000, maximumAge:600000});
+}
+
+/* App Store: приложение ещё в разработке */
+var toastEl = document.getElementById('toast');
+var toastTimer = null;
+function showToast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 3200);
+}
+document.getElementById('appStoreBtn').addEventListener('click', function(e){
+  e.preventDefault();
+  showToast(I18N[currentLang].iosSoon);
+});
+
+/* контейнер выбора платформы */
+var dlModal = document.getElementById('dlModal');
+document.getElementById('heroDownload').addEventListener('click', function(e){
+  e.preventDefault();
+  dlModal.classList.add('open');
+});
+document.getElementById('dlModalClose').addEventListener('click', function(){
+  dlModal.classList.remove('open');
+});
+dlModal.addEventListener('click', function(e){
+  if(e.target === dlModal) dlModal.classList.remove('open');
+});
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape') dlModal.classList.remove('open');
+});
+document.getElementById('dlIos').addEventListener('click', function(e){
+  e.preventDefault();
+  dlModal.classList.remove('open');
+  showToast(I18N[currentLang].iosSoon);
+});
+
+/* появление карточек при прокрутке */
+if('IntersectionObserver' in window){
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('visible'); io.unobserve(e.target); }
+    });
+  }, {threshold:.15});
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+} else {
+  document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('visible'); });
+}
+
+/* старт: каждый блок изолирован, чтобы сбой одного не ломал остальное */
+try{ applyLang('ru'); }catch(e){}
+try{ setTheme('light'); }catch(e){}
+</script>
+</body>
+</html>
