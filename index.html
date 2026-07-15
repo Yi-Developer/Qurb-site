@@ -1398,7 +1398,19 @@ if('IntersectionObserver' in window){
 }
 
 /* старт: каждый блок изолирован, чтобы сбой одного не ломал остальное */
-try{ applyLang('ru'); }catch(e){}
+// язык — из настроек устройства; если не поддерживается — английский
+function detectLang(){
+  try{
+    var candidates = navigator.languages && navigator.languages.length
+      ? navigator.languages : [navigator.language || 'en'];
+    for(var i=0;i<candidates.length;i++){
+      var code = String(candidates[i]).toLowerCase().split('-')[0];
+      if(I18N[code]) return code;
+    }
+  }catch(e){}
+  return 'en';
+}
+try{ applyLang(detectLang()); }catch(e){ try{ applyLang('en'); }catch(e2){} }
 try{ setTheme('light'); }catch(e){}
 </script>
 </body>
